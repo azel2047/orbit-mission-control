@@ -8,34 +8,34 @@
       fx:controller="com.orbit.controller.LoginController"
       styleClass="orbit-shell" prefWidth="1280" prefHeight="800">
 
-    <!-- Left cinematic visual panel -->
-    <StackPane fx:id="visualPane" HBox.hgrow="ALWAYS" style="-fx-background-color: #090909;">
+    <!-- Left orbital imagery panel -->
+    <StackPane fx:id="visualPane" HBox.hgrow="ALWAYS" style="-fx-background-color: #050C18;">
         <ImageView fx:id="heroImage" preserveRatio="false" smooth="true"/>
-        <Region style="-fx-background-color: linear-gradient(to right, rgba(9,9,9,0.20) 0%, rgba(9,9,9,0.55) 75%, rgba(9,9,9,0.96) 100%);"/>
+        <Region style="-fx-background-color: linear-gradient(to right, rgba(5,12,24,0.22) 0%, rgba(5,12,24,0.58) 72%, rgba(7,17,32,0.97) 100%);"/>
         <VBox alignment="BOTTOM_LEFT" spacing="10">
             <padding><Insets top="40" right="48" bottom="48" left="48"/></padding>
             <Label text="ORBITAL RESEARCH &amp; BEYOND INTERSTELLAR TRACKING" styleClass="kicker"/>
-            <Label text="ORBIT" styleClass="editorial-hero" style="-fx-font-size: 52px;"/>
-            <Label text="Deep-space mission operations, fleet readiness, crew allocation, and planetary reconnaissance."
+            <Label text="ORBIT" styleClass="editorial-hero" style="-fx-font-size: 48px;"/>
+            <Label text="Deep-space mission operations, orbital telemetry, fleet readiness, and live NASA/JPL astronomical tracking."
                    styleClass="text-secondary" wrapText="true" maxWidth="480"/>
-            <Label text="NASA / JPL-Caltech — Cassini Equinox Imagery (Public Domain)"
+            <Label text="NASA / JPL Public Domain Imagery"
                    styleClass="text-muted" style="-fx-font-size: 10.5px; -fx-padding: 16 0 0 0;"/>
         </VBox>
     </StackPane>
 
-    <!-- Right authentication panel -->
+    <!-- Right authentication console -->
     <VBox alignment="CENTER_LEFT" spacing="14" prefWidth="440" minWidth="400" maxWidth="460"
-          style="-fx-background-color: #101010; -fx-border-color: #292929; -fx-border-width: 0 0 0 1;">
+          style="-fx-background-color: #071120; -fx-border-color: #142640; -fx-border-width: 0 0 0 1;">
         <padding><Insets top="48" right="44" bottom="48" left="44"/></padding>
 
-        <Label text="OPERATOR AUTHENTICATION" styleClass="kicker"/>
-        <Label text="Sign in to Mission Control" styleClass="editorial-h1"/>
-        <Label text="Authenticate with your ORBIT directory credentials." styleClass="text-secondary" wrapText="true"/>
+        <Label text="MISSION CONTROL ACCESS" styleClass="kicker"/>
+        <Label text="Sign in to ORBIT" styleClass="editorial-h1"/>
+        <Label text="Authenticate with your ORBIT operator credentials." styleClass="text-secondary" wrapText="true"/>
 
         <Separator/>
 
         <Label fx:id="errorLabel" wrapText="true" visible="false" managed="false"
-               style="-fx-text-fill: #D87979; -fx-background-color: #241313; -fx-border-color: #5A2E2E; -fx-padding: 9 12 9 12; -fx-font-size: 12px;"/>
+               style="-fx-text-fill: #F05D6C; -fx-background-color: rgba(240,93,108,0.12); -fx-border-color: rgba(240,93,108,0.40); -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 9 12 9 12; -fx-font-size: 12px;"/>
 
         <VBox spacing="5">
             <Label text="USERNAME" styleClass="kpi-label"/>
@@ -62,8 +62,8 @@
 
         <Region VBox.vgrow="ALWAYS"/>
 
-        <VBox spacing="4" style="-fx-border-color: #242424; -fx-border-width: 1 0 0 0; -fx-padding: 14 0 0 0;">
-            <Label text="CONNECTION" styleClass="kpi-label"/>
+        <VBox spacing="4" style="-fx-border-color: #142640; -fx-border-width: 1 0 0 0; -fx-padding: 14 0 0 0;">
+            <Label text="GROUND NETWORK" styleClass="kpi-label"/>
             <Label fx:id="dbStatusLabel" text="PostgreSQL: checking…" styleClass="mono-sm" wrapText="true"/>
         </VBox>
     </VBox>

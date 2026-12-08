@@ -2,6 +2,8 @@ package com.orbit.ui.component;
 
 import com.orbit.model.User;
 import com.orbit.util.DateUtil;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
@@ -13,21 +15,25 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
 
 /**
- * Horizontal top navigation bar matching the editorial ORBIT header:
- * Brand left | Missions · Fleet · Explore · Live · Reports center | Search · Alerts · User right.
+ * Compact Mission Control top status bar matching the reference:
+ * Mission Control · ONLINE | Live UTC Clock | Global View | Search · Bell · User Profile.
  */
 public class TopNavigation extends HBox {
 
-    private final Map<String, Button> navButtons = new LinkedHashMap<>();
-    private final SearchField searchField;
-    private final Button alertBtn = new Button("● 0");
-    private final Button avatarBtn = new Button();
+    private static final DateTimeFormatter UTC_24 = DateTimeFormatter.ofPattern("'UTC' yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter UTC_12 = DateTimeFormatter.ofPattern("'UTC' yyyy-MM-dd hh:mm:ss a");
+
+    private final Label clockLbl = new Label();
+    private final Button alertBtn = new Button("🔔 0");
+    private final Timeline clockTimer;
 
     public TopNavigation(User user,
                          Consumer<String> onNavigate,
@@ -38,90 +44,99 @@ public class TopNavigation extends HBox {
                          Runnable onSignOut) {
         getStyleClass().add("top-nav");
         setAlignment(Pos.CENTER_LEFT);
-        setSpacing(16);
+        setSpacing(18);
 
-        // Left: ORBIT brand
-        VBox brand = new VBox(0);
-        brand.setAlignment(Pos.CENTER_LEFT);
-        brand.setStyle("-fx-cursor: hand;");
-        Label logo = new Label("◉  ORBIT");
-        logo.getStyleClass().add("brand-title");
-        Label sub = new Label("MISSION CONTROL");
-        sub.getStyleClass().add("brand-sub");
-        brand.getChildren().addAll(logo, sub);
-        brand.setOnMouseClicked(e -> onNavigate.accept("dashboard"));
+        // Left: Mission Control · ONLINE
+        HBox titleGroup = new HBox(8);
+        titleGroup.setAlignment(Pos.CENTER_LEFT);
+        Label mcIcon = new Label("✦");
+        mcIcon.setStyle("-fx-text-fill: #2AD694; -fx-font-size: 13px;");
+        Label mcTitle = new Label("Mission Control");
+        mcTitle.setStyle("-fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: #EAF2FB;");
+        Label onlineDot = new Label("● ONLINE");
+        onlineDot.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 10px; -fx-font-weight: 600; -fx-text-fill: #2AD694;");
+        titleGroup.getChildren().addAll(mcIcon, mcTitle, onlineDot);
 
-        // Center: primary navigation
-        HBox nav = new HBox(4);
-        nav.setAlignment(Pos.CENTER);
-        addNav(nav, "dashboard", "Overview", onNavigate);
-        addNav(nav, "missions", "Missions", onNavigate);
-        addNav(nav, "fleet", "Fleet", onNavigate);
-        addNav(nav, "explore", "Explore", onNavigate);
-        addNav(nav, "live", "Live", onNavigate);
-        addNav(nav, "reports", "Reports", onNavigate);
+        // Live UTC clock
+        clockLbl.getStyleClass().add("mono-sm");
+        clockLbl.setStyle("-fx-text-fill: #A9C2DF; -fx-font-size: 11.5px;");
+        updateClock();
+        clockTimer = new Timeline(new KeyFrame(Duration.seconds(1), e -> updateClock()));
+        clockTimer.setCycleCount(Timeline.INDEFINITE);
+        clockTimer.play();
 
-        Region leftSpacer = new Region();
-        Region rightSpacer = new Region();
-        HBox.setHgrow(leftSpacer, Priority.ALWAYS);
-        HBox.setHgrow(rightSpacer, Priority.ALWAYS);
+        Button globalBtn = new Button("◌ Global View");
+        globalBtn.getStyleClass().add("btn-ghost");
+        globalBtn.setStyle("-fx-font-size: 12px;");
+        globalBtn.setOnAction(e -> onNavigate.accept("live"));
 
-        // Right: global search, alerts, user avatar menu
-        searchField = new SearchField("Search missions, crew, destinations…", onGlobalSearch);
-        searchField.setPrefWidth(220);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        // Right: Search, Bell, User Profile Pill
+        SearchField searchField = new SearchField("Search missions, crew, bodies…", onGlobalSearch);
+        searchField.setPrefWidth(210);
 
         alertBtn.getStyleClass().add("btn-ghost");
-        alertBtn.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 11px;");
+        alertBtn.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 11.5px;");
         alertBtn.setOnAction(e -> onShowAlerts.run());
 
-        avatarBtn.setText(user.initials() + "  " + user.getUsername());
-        avatarBtn.getStyleClass().add("btn-outline");
-        avatarBtn.setStyle("-fx-font-size: 11.5px; -fx-padding: 5 11 5 11;");
+        // User avatar + name/role
+        StackPane avatar = new StackPane();
+        avatar.setPrefSize(30, 30);
+        avatar.setMinSize(30, 30);
+        avatar.setStyle("-fx-background-color: #16335A; -fx-border-color: #2BC8FF; -fx-border-width: 1; -fx-background-radius: 15; -fx-border-radius: 15;");
+        Label init = new Label(user.initials());
+        init.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 10.5px; -fx-font-weight: 600; -fx-text-fill: #EAF2FB;");
+        avatar.getChildren().add(init);
+
+        VBox userInfo = new VBox(0);
+        Label fullName = new Label(user.getFullName());
+        fullName.setStyle("-fx-font-size: 12px; -fx-font-weight: 500; -fx-text-fill: #EAF2FB;");
+        Label roleLbl = new Label(user.getRole().label());
+        roleLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: #7F9BBF;");
+        userInfo.getChildren().addAll(fullName, roleLbl);
+
+        HBox profileBtn = new HBox(9, avatar, userInfo);
+        profileBtn.setAlignment(Pos.CENTER_LEFT);
+        profileBtn.setStyle("-fx-cursor: hand; -fx-padding: 3 6 3 6;");
 
         ContextMenu menu = new ContextMenu();
-        MenuItem roleInfo = new MenuItem(user.getFullName() + " — " + user.getRole().label());
-        roleInfo.setDisable(true);
         MenuItem clockToggle = new MenuItem();
-        Runnable refreshClockText = () -> clockToggle.setText("Clock format: " + (DateUtil.is24Hour() ? "24-hour" : "12-hour") + " (switch)");
+        Runnable refreshClockText = () -> clockToggle.setText("Clock: " + (DateUtil.is24Hour() ? "24-hour" : "12-hour") + " (switch)");
         refreshClockText.run();
         clockToggle.setOnAction(e -> {
             DateUtil.set24Hour(!DateUtil.is24Hour());
             refreshClockText.run();
+            updateClock();
             onToggleClock.run();
         });
         MenuItem changePw = new MenuItem("Change Password…");
         changePw.setOnAction(e -> onChangePassword.run());
         MenuItem signOut = new MenuItem("Sign Out");
         signOut.setOnAction(e -> onSignOut.run());
+        menu.getItems().addAll(clockToggle, changePw, new SeparatorMenuItem(), signOut);
+        profileBtn.setOnMouseClicked(e -> menu.show(profileBtn, javafx.geometry.Side.BOTTOM, 0, 4));
 
-        menu.getItems().addAll(roleInfo, new SeparatorMenuItem(), clockToggle, changePw, new SeparatorMenuItem(), signOut);
-        avatarBtn.setOnAction(e -> menu.show(avatarBtn, javafx.geometry.Side.BOTTOM, 0, 4));
-
-        HBox right = new HBox(10, searchField, alertBtn, avatarBtn);
-        right.setAlignment(Pos.CENTER_RIGHT);
-
-        getChildren().addAll(brand, leftSpacer, nav, rightSpacer, right);
-        setActive("dashboard");
+        getChildren().addAll(titleGroup, clockLbl, globalBtn, spacer, searchField, alertBtn, profileBtn);
     }
 
-    private void addNav(HBox parent, String key, String label, Consumer<String> onNavigate) {
-        Button b = new Button(label);
-        b.getStyleClass().add("nav-item");
-        b.setOnAction(e -> onNavigate.accept(key));
-        navButtons.put(key, b);
-        parent.getChildren().add(b);
+    private void updateClock() {
+        ZonedDateTime utc = ZonedDateTime.now(ZoneOffset.UTC);
+        clockLbl.setText((DateUtil.is24Hour() ? UTC_24 : UTC_12).format(utc));
+    }
+
+    public void stop() {
+        clockTimer.stop();
     }
 
     public void setActive(String key) {
-        navButtons.forEach((k, b) -> {
-            b.getStyleClass().remove("nav-item-active");
-            if (k.equals(key)) b.getStyleClass().add("nav-item-active");
-        });
+        // Active state is displayed in SidebarNavigation.
     }
 
     public void setCriticalAlertCount(int count) {
-        alertBtn.setText("● " + count);
-        alertBtn.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 11px; -fx-text-fill: "
-                + (count > 0 ? "#D87979" : "#686868") + ";");
+        alertBtn.setText("⚑ " + count);
+        alertBtn.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 11.5px; -fx-text-fill: "
+                + (count > 0 ? "#F05D6C" : "#7F9BBF") + ";");
     }
 }

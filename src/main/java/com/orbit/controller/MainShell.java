@@ -6,26 +6,23 @@ import com.orbit.model.User;
 import com.orbit.service.ServiceRegistry;
 import com.orbit.session.UserSession;
 import com.orbit.ui.component.ModalDialog;
+import com.orbit.ui.component.SidebarNavigation;
 import com.orbit.ui.component.TopNavigation;
 import com.orbit.util.AsyncRunner;
 import javafx.animation.FadeTransition;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
 /**
- * Main authenticated desktop shell with fluid screen fade transitions, contextual sub-navigation
- * (including the Live Data Center), and background cache-aware NASA/JPL synchronization.
+ * Main authenticated shell combining the deep-navy vertical SidebarNavigation rail,
+ * compact Mission Control TopNavigation bar, smooth fade transitions, and background NASA sync.
  */
 public class MainShell {
 
@@ -34,8 +31,9 @@ public class MainShell {
     private final Runnable onSignOut;
 
     private final StackPane rootStack = new StackPane();
-    private final BorderPane layout = new BorderPane();
-    private final HBox subNav = new HBox(4);
+    private final BorderPane outerLayout = new BorderPane();
+    private final BorderPane contentShell = new BorderPane();
+    private final SidebarNavigation sidebar;
     private final TopNavigation topNav;
     private final AppContext ctx;
 
@@ -54,6 +52,7 @@ public class MainShell {
                 this::openExploreCategory,
                 this::refreshAlertCount);
 
+        this.sidebar = new SidebarNavigation(user, this::navigate);
         this.topNav = new TopNavigation(
                 user,
                 this::navigate,
@@ -68,16 +67,14 @@ public class MainShell {
                 () -> openChangePasswordDialog(false),
                 this::signOut);
 
-        subNav.getStyleClass().add("sub-nav");
-        subNav.setAlignment(Pos.CENTER_LEFT);
-        subNav.setVisible(false);
-        subNav.setManaged(false);
+        contentShell.setTop(topNav);
+        contentShell.getStyleClass().add("orbit-shell");
 
-        VBox headerWrap = new VBox(topNav, subNav);
-        layout.setTop(headerWrap);
-        layout.getStyleClass().add("orbit-shell");
+        outerLayout.setLeft(sidebar);
+        outerLayout.setCenter(contentShell);
+        outerLayout.getStyleClass().add("orbit-shell");
 
-        rootStack.getChildren().add(layout);
+        rootStack.getChildren().add(outerLayout);
         navigate("dashboard");
         refreshAlertCount();
         backgroundNasaSync();
@@ -90,6 +87,7 @@ public class MainShell {
     public StackPane getView() { return rootStack; }
 
     public void dispose() {
+        topNav.stop();
         if (dashboardController != null) dashboardController.dispose();
     }
 
@@ -108,49 +106,26 @@ public class MainShell {
             dashboardController = null;
         }
         currentRoute = route;
-        configureSubNav(route);
+        sidebar.setActive(route);
 
         switch (route) {
             case "dashboard" -> {
-                topNav.setActive("dashboard");
                 dashboardController = new DashboardController(ctx);
                 setCenterSmooth(dashboardController.getView());
             }
-            case "missions" -> {
-                topNav.setActive("missions");
-                setCenterSmooth(new MissionController(ctx).getView());
-            }
-            case "crew" -> {
-                topNav.setActive("missions");
-                setCenterSmooth(new CrewController(ctx).getView());
-            }
+            case "missions" -> setCenterSmooth(new MissionController(ctx).getView());
+            case "crew" -> setCenterSmooth(new CrewController(ctx).getView());
             case "fleet", "spacecraft" -> {
-                topNav.setActive("fleet");
+                sidebar.setActive("fleet");
                 setCenterSmooth(new SpacecraftController(ctx).getView());
             }
-            case "astronauts" -> {
-                topNav.setActive("fleet");
-                setCenterSmooth(new AstronautController(ctx).getView());
-            }
-            case "explore" -> {
-                topNav.setActive("explore");
-                setCenterSmooth(new PlanetController(ctx).getView());
-            }
-            case "live" -> {
-                topNav.setActive("live");
-                setCenterSmooth(new LiveDataCenterController(ctx).getView());
-            }
-            case "logs" -> {
-                topNav.setActive("live");
-                setCenterSmooth(new MissionLogController(ctx).getView());
-            }
-            case "reports" -> {
-                topNav.setActive("reports");
-                setCenterSmooth(new ReportController(ctx).getView());
-            }
+            case "astronauts" -> setCenterSmooth(new AstronautController(ctx).getView());
+            case "explore" -> setCenterSmooth(new PlanetController(ctx).getView());
+            case "live" -> setCenterSmooth(new LiveDataCenterController(ctx).getView());
+            case "logs" -> setCenterSmooth(new MissionLogController(ctx).getView());
+            case "reports" -> setCenterSmooth(new ReportController(ctx).getView());
             case "users" -> {
                 if (UserSession.current().map(UserSession::isAdmin).orElse(false)) {
-                    topNav.setActive("reports");
                     setCenterSmooth(new UserController(ctx).getView());
                 } else {
                     ctx.toastError("Administrator privileges required.");
@@ -162,45 +137,11 @@ public class MainShell {
 
     private void setCenterSmooth(Node view) {
         view.setOpacity(0.0);
-        layout.setCenter(view);
-        FadeTransition ft = new FadeTransition(Duration.millis(170), view);
+        contentShell.setCenter(view);
+        FadeTransition ft = new FadeTransition(Duration.millis(160), view);
         ft.setFromValue(0.0);
         ft.setToValue(1.0);
         ft.play();
-    }
-
-    private void configureSubNav(String route) {
-        subNav.getChildren().clear();
-        boolean show = false;
-        if ("missions".equals(route) || "crew".equals(route)) {
-            addSubBtn("All Missions", "missions", "missions".equals(route));
-            addSubBtn("Crew Assignment", "crew", "crew".equals(route));
-            show = true;
-        } else if ("fleet".equals(route) || "spacecraft".equals(route) || "astronauts".equals(route)) {
-            addSubBtn("Spacecraft Fleet", "fleet", !"astronauts".equals(route));
-            addSubBtn("Astronaut Corps", "astronauts", "astronauts".equals(route));
-            show = true;
-        } else if ("live".equals(route) || "logs".equals(route)) {
-            addSubBtn("Live Data Center (NASA & JPL)", "live", "live".equals(route));
-            addSubBtn("Mission Activity Logs", "logs", "logs".equals(route));
-            show = true;
-        } else if ("reports".equals(route) || "users".equals(route)) {
-            addSubBtn("Analytics & CSV Export", "reports", "reports".equals(route));
-            if (UserSession.current().map(UserSession::isAdmin).orElse(false)) {
-                addSubBtn("User Management (Admin)", "users", "users".equals(route));
-            }
-            show = true;
-        }
-        subNav.setVisible(show);
-        subNav.setManaged(show);
-    }
-
-    private void addSubBtn(String label, String route, boolean active) {
-        Button b = new Button(label);
-        b.getStyleClass().add("sub-nav-btn");
-        if (active) b.getStyleClass().add("sub-nav-btn-active");
-        b.setOnAction(e -> navigate(route));
-        subNav.getChildren().add(b);
     }
 
     private void openMissionDetail(Mission m) {
@@ -209,8 +150,7 @@ public class MainShell {
             dashboardController = null;
         }
         currentRoute = "missions";
-        configureSubNav("missions");
-        topNav.setActive("missions");
+        sidebar.setActive("missions");
         MissionController mc = new MissionController(ctx);
         mc.selectAndInspect(m);
         setCenterSmooth(mc.getView());
@@ -222,8 +162,7 @@ public class MainShell {
             dashboardController = null;
         }
         currentRoute = "explore";
-        configureSubNav("explore");
-        topNav.setActive("explore");
+        sidebar.setActive("explore");
         PlanetController pc = new PlanetController(ctx);
         pc.filterByType(category);
         setCenterSmooth(pc.getView());
@@ -236,8 +175,7 @@ public class MainShell {
             dashboardController = null;
         }
         currentRoute = "missions";
-        configureSubNav("missions");
-        topNav.setActive("missions");
+        sidebar.setActive("missions");
         MissionController mc = new MissionController(ctx);
         mc.applySearch(keyword);
         setCenterSmooth(mc.getView());
@@ -245,7 +183,10 @@ public class MainShell {
 
     private void refreshAlertCount() {
         AsyncRunner.run(() -> services.logDAO().countBySeverity(Severity.CRITICAL),
-                topNav::setCriticalAlertCount, err -> {});
+                count -> {
+                    topNav.setCriticalAlertCount(count);
+                    sidebar.setCriticalAlertCount(count);
+                }, err -> {});
     }
 
     private void openChangePasswordDialog(boolean promptedFirstLogin) {

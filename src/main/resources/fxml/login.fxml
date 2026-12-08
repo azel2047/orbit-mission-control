@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.orbit.controller.LoginController"
+      styleClass="orbit-shell" prefWidth="1280" prefHeight="800">
+
+    <!-- Left cinematic visual panel -->
+    <StackPane fx:id="visualPane" HBox.hgrow="ALWAYS" style="-fx-background-color: #090909;">
+        <ImageView fx:id="heroImage" preserveRatio="false" smooth="true"/>
+        <Region style="-fx-background-color: linear-gradient(to right, rgba(9,9,9,0.20) 0%, rgba(9,9,9,0.55) 75%, rgba(9,9,9,0.96) 100%);"/>
+        <VBox alignment="BOTTOM_LEFT" spacing="10">
+            <padding><Insets top="40" right="48" bottom="48" left="48"/></padding>
+            <Label text="ORBITAL RESEARCH &amp; BEYOND INTERSTELLAR TRACKING" styleClass="kicker"/>
+            <Label text="ORBIT" styleClass="editorial-hero" style="-fx-font-size: 52px;"/>
+            <Label text="Deep-space mission operations, fleet readiness, crew allocation, and planetary reconnaissance."
+                   styleClass="text-secondary" wrapText="true" maxWidth="480"/>
+            <Label text="NASA / JPL-Caltech — Cassini Equinox Imagery (Public Domain)"
+                   styleClass="text-muted" style="-fx-font-size: 10.5px; -fx-padding: 16 0 0 0;"/>
+        </VBox>
+    </StackPane>
+
+    <!-- Right authentication panel -->
+    <VBox alignment="CENTER_LEFT" spacing="14" prefWidth="440" minWidth="400" maxWidth="460"
+          style="-fx-background-color: #101010; -fx-border-color: #292929; -fx-border-width: 0 0 0 1;">
+        <padding><Insets top="48" right="44" bottom="48" left="44"/></padding>
+
+        <Label text="OPERATOR AUTHENTICATION" styleClass="kicker"/>
+        <Label text="Sign in to Mission Control" styleClass="editorial-h1"/>
+        <Label text="Authenticate with your ORBIT directory credentials." styleClass="text-secondary" wrapText="true"/>
+
+        <Separator/>
+
+        <Label fx:id="errorLabel" wrapText="true" visible="false" managed="false"
+               style="-fx-text-fill: #D87979; -fx-background-color: #241313; -fx-border-color: #5A2E2E; -fx-padding: 9 12 9 12; -fx-font-size: 12px;"/>
+
+        <VBox spacing="5">
+            <Label text="USERNAME" styleClass="kpi-label"/>
+            <TextField fx:id="usernameField" promptText="e.g. admin, operator, viewer"/>
+        </VBox>
+
+        <VBox spacing="5">
+            <HBox alignment="CENTER_LEFT">
+                <Label text="PASSWORD" styleClass="kpi-label"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <CheckBox fx:id="showPasswordCheck" text="Show" styleClass="text-secondary" style="-fx-font-size: 11px;"/>
+            </HBox>
+            <StackPane>
+                <PasswordField fx:id="passwordField" promptText="Enter password"/>
+                <TextField fx:id="passwordVisibleField" promptText="Enter password" visible="false" managed="false"/>
+            </StackPane>
+        </VBox>
+
+        <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-padding: 8 0 0 0;">
+            <Button fx:id="loginButton" text="SIGN IN" styleClass="btn-primary" defaultButton="true"
+                    maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#handleLogin"/>
+            <ProgressIndicator fx:id="loadingIndicator" prefWidth="22" prefHeight="22" visible="false" managed="false"/>
+        </HBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <VBox spacing="4" style="-fx-border-color: #242424; -fx-border-width: 1 0 0 0; -fx-padding: 14 0 0 0;">
+            <Label text="CONNECTION" styleClass="kpi-label"/>
+            <Label fx:id="dbStatusLabel" text="PostgreSQL: checking…" styleClass="mono-sm" wrapText="true"/>
+        </VBox>
+    </VBox>
+</HBox>

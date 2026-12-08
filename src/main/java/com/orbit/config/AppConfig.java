@@ -139,4 +139,17 @@ public final class AppConfig {
     public boolean autoMigrate() {
         return getBoolean("orbit.db.migrate", true);
     }
+
+    /** Reads NASA_API_KEY from environment/.env, falling back to DEMO_KEY for development. */
+    public String nasaApiKey() {
+        return find("nasa.api.key").orElse("DEMO_KEY");
+    }
+
+    public int apiTimeoutSeconds() {
+        return getInt("orbit.api.timeout-seconds", 12);
+    }
+
+    public int syncIntervalMinutes(String serviceKey, int defaultMinutes) {
+        return getInt("orbit.sync." + serviceKey + "-minutes", defaultMinutes);
+    }
 }

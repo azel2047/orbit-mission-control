@@ -1,15 +1,14 @@
 package com.orbit.controller;
 
 import com.orbit.model.Mission;
-import com.orbit.model.Role;
 import com.orbit.model.Severity;
 import com.orbit.model.User;
 import com.orbit.service.ServiceRegistry;
 import com.orbit.session.UserSession;
 import com.orbit.ui.component.ModalDialog;
 import com.orbit.ui.component.TopNavigation;
-import com.orbit.util.AlertUtil;
 import com.orbit.util.AsyncRunner;
+import javafx.animation.FadeTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -22,10 +21,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 /**
- * Main authenticated desktop shell:
- * TopNavigation + optional contextual sub-navigation + routed module viewport + toast overlay.
+ * Main authenticated desktop shell with fluid screen fade transitions, contextual sub-navigation
+ * (including the Live Data Center), and background cache-aware NASA/JPL synchronization.
  */
 public class MainShell {
 
@@ -59,12 +59,10 @@ public class MainShell {
                 this::navigate,
                 this::handleGlobalSearch,
                 () -> {
-                    navigate("live");
-                    if (layout.getCenter() != null) {
-                        MissionLogController c = new MissionLogController(ctx);
-                        c.filterSeverity(Severity.CRITICAL);
-                        layout.setCenter(c.getView());
-                    }
+                    navigate("logs");
+                    MissionLogController c = new MissionLogController(ctx);
+                    c.filterSeverity(Severity.CRITICAL);
+                    setCenterSmooth(c.getView());
                 },
                 () -> navigate(currentRoute),
                 () -> openChangePasswordDialog(false),
@@ -82,18 +80,26 @@ public class MainShell {
         rootStack.getChildren().add(layout);
         navigate("dashboard");
         refreshAlertCount();
+        backgroundNasaSync();
 
         if (user.isMustChangePassword()) {
             javafx.application.Platform.runLater(() -> openChangePasswordDialog(true));
         }
     }
 
-    public StackPane getView() {
-        return rootStack;
-    }
+    public StackPane getView() { return rootStack; }
 
     public void dispose() {
         if (dashboardController != null) dashboardController.dispose();
+    }
+
+    private void backgroundNasaSync() {
+        AsyncRunner.run(() -> services.nasaSync().syncAll(false),
+                report -> {
+                    if (report.succeeded() > 0 && dashboardController != null && "dashboard".equals(currentRoute)) {
+                        dashboardController.refresh();
+                    }
+                }, err -> {});
     }
 
     public void navigate(String route) {
@@ -108,46 +114,59 @@ public class MainShell {
             case "dashboard" -> {
                 topNav.setActive("dashboard");
                 dashboardController = new DashboardController(ctx);
-                layout.setCenter(dashboardController.getView());
+                setCenterSmooth(dashboardController.getView());
             }
             case "missions" -> {
                 topNav.setActive("missions");
-                layout.setCenter(new MissionController(ctx).getView());
+                setCenterSmooth(new MissionController(ctx).getView());
             }
             case "crew" -> {
                 topNav.setActive("missions");
-                layout.setCenter(new CrewController(ctx).getView());
+                setCenterSmooth(new CrewController(ctx).getView());
             }
             case "fleet", "spacecraft" -> {
                 topNav.setActive("fleet");
-                layout.setCenter(new SpacecraftController(ctx).getView());
+                setCenterSmooth(new SpacecraftController(ctx).getView());
             }
             case "astronauts" -> {
                 topNav.setActive("fleet");
-                layout.setCenter(new AstronautController(ctx).getView());
+                setCenterSmooth(new AstronautController(ctx).getView());
             }
             case "explore" -> {
                 topNav.setActive("explore");
-                layout.setCenter(new PlanetController(ctx).getView());
+                setCenterSmooth(new PlanetController(ctx).getView());
             }
             case "live" -> {
                 topNav.setActive("live");
-                layout.setCenter(new MissionLogController(ctx).getView());
+                setCenterSmooth(new LiveDataCenterController(ctx).getView());
+            }
+            case "logs" -> {
+                topNav.setActive("live");
+                setCenterSmooth(new MissionLogController(ctx).getView());
             }
             case "reports" -> {
                 topNav.setActive("reports");
-                layout.setCenter(new ReportController(ctx).getView());
+                setCenterSmooth(new ReportController(ctx).getView());
             }
             case "users" -> {
                 if (UserSession.current().map(UserSession::isAdmin).orElse(false)) {
                     topNav.setActive("reports");
-                    layout.setCenter(new UserController(ctx).getView());
+                    setCenterSmooth(new UserController(ctx).getView());
                 } else {
                     ctx.toastError("Administrator privileges required.");
                 }
             }
             default -> navigate("dashboard");
         }
+    }
+
+    private void setCenterSmooth(Node view) {
+        view.setOpacity(0.0);
+        layout.setCenter(view);
+        FadeTransition ft = new FadeTransition(Duration.millis(170), view);
+        ft.setFromValue(0.0);
+        ft.setToValue(1.0);
+        ft.play();
     }
 
     private void configureSubNav(String route) {
@@ -160,6 +179,10 @@ public class MainShell {
         } else if ("fleet".equals(route) || "spacecraft".equals(route) || "astronauts".equals(route)) {
             addSubBtn("Spacecraft Fleet", "fleet", !"astronauts".equals(route));
             addSubBtn("Astronaut Corps", "astronauts", "astronauts".equals(route));
+            show = true;
+        } else if ("live".equals(route) || "logs".equals(route)) {
+            addSubBtn("Live Data Center (NASA & JPL)", "live", "live".equals(route));
+            addSubBtn("Mission Activity Logs", "logs", "logs".equals(route));
             show = true;
         } else if ("reports".equals(route) || "users".equals(route)) {
             addSubBtn("Analytics & CSV Export", "reports", "reports".equals(route));
@@ -190,7 +213,7 @@ public class MainShell {
         topNav.setActive("missions");
         MissionController mc = new MissionController(ctx);
         mc.selectAndInspect(m);
-        layout.setCenter(mc.getView());
+        setCenterSmooth(mc.getView());
     }
 
     private void openExploreCategory(String category) {
@@ -203,7 +226,7 @@ public class MainShell {
         topNav.setActive("explore");
         PlanetController pc = new PlanetController(ctx);
         pc.filterByType(category);
-        layout.setCenter(pc.getView());
+        setCenterSmooth(pc.getView());
     }
 
     private void handleGlobalSearch(String keyword) {
@@ -217,7 +240,7 @@ public class MainShell {
         topNav.setActive("missions");
         MissionController mc = new MissionController(ctx);
         mc.applySearch(keyword);
-        layout.setCenter(mc.getView());
+        setCenterSmooth(mc.getView());
     }
 
     private void refreshAlertCount() {

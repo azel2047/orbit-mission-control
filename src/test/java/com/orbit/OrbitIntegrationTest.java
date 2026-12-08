@@ -74,7 +74,7 @@ class OrbitIntegrationTest {
             st.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
         }
         int applied = new MigrationRunner(db).migrate();
-        assertEquals(3, applied);
+        assertEquals(4, applied);
         // Verify idempotency
         assertEquals(0, new MigrationRunner(db).migrate());
         UserSession.clear();

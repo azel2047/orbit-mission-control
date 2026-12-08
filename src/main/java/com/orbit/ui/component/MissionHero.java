@@ -2,6 +2,7 @@ package com.orbit.ui.component;
 
 import com.orbit.model.Mission;
 import com.orbit.util.ImageCatalog;
+import javafx.animation.FadeTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -14,14 +15,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Central cinematic hero displaying high-resolution space imagery with subtle editorial overlay
- * and slide controls across featured missions.
+ * Refined cinematic MissionHero with balanced aspect framing (no excessive planetary zoom),
+ * smooth crossfade transitions between slides, and subtle readability-only bottom vignette.
  */
 public class MissionHero extends StackPane {
 
@@ -40,8 +42,9 @@ public class MissionHero extends StackPane {
     private Consumer<Mission> onOpenMission;
 
     public MissionHero() {
-        setMinSize(0, 380);
-        setPrefSize(620, 470);
+        setMinSize(0, 340);
+        setPrefSize(620, 415);
+        setMaxHeight(450);
         setStyle("-fx-background-color: #090909;");
 
         Rectangle clip = new Rectangle();
@@ -51,25 +54,23 @@ public class MissionHero extends StackPane {
 
         background.setManaged(false);
         background.setSmooth(true);
-        background.setPreserveRatio(false);
-        background.fitWidthProperty().bind(widthProperty());
-        background.fitHeightProperty().bind(heightProperty());
-        widthProperty().addListener((o, a, b) -> updateCrop());
-        heightProperty().addListener((o, a, b) -> updateCrop());
+        background.setPreserveRatio(true);
+        widthProperty().addListener((o, a, b) -> layoutImage());
+        heightProperty().addListener((o, a, b) -> layoutImage());
 
-        // Subtle dark editorial vignette (no bright gradients)
+        // Subtle dark vignette only at the bottom for editorial text contrast
         Region vignette = new Region();
         vignette.setStyle("""
                 -fx-background-color: linear-gradient(to bottom,
-                    rgba(9,9,9,0.28) 0%,
-                    rgba(9,9,9,0.08) 38%,
-                    rgba(9,9,9,0.68) 76%,
-                    rgba(9,9,9,0.94) 100%);
+                    rgba(9,9,9,0.12) 0%,
+                    rgba(9,9,9,0.00) 42%,
+                    rgba(9,9,9,0.72) 78%,
+                    rgba(9,9,9,0.96) 100%);
                 """);
 
-        VBox overlay = new VBox(10);
+        VBox overlay = new VBox(8);
         overlay.setAlignment(Pos.BOTTOM_LEFT);
-        overlay.setPadding(new Insets(28, 32, 26, 32));
+        overlay.setPadding(new Insets(24, 32, 24, 32));
 
         HBox topMeta = new HBox(10);
         topMeta.setAlignment(Pos.CENTER_LEFT);
@@ -83,12 +84,12 @@ public class MissionHero extends StackPane {
 
         descLabel.getStyleClass().add("text-secondary");
         descLabel.setWrapText(true);
-        descLabel.setMaxWidth(560);
+        descLabel.setMaxWidth(520);
         descLabel.setStyle("-fx-font-size: 13px;");
 
-        HBox actions = new HBox(12);
+        HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_LEFT);
-        actions.setPadding(new Insets(6, 0, 0, 0));
+        actions.setPadding(new Insets(8, 0, 0, 0));
         viewBtn.getStyleClass().add("btn-primary");
         viewBtn.setOnAction(e -> {
             if (onOpenMission != null && !slides.isEmpty()) onOpenMission.accept(slides.get(index));
@@ -119,19 +120,25 @@ public class MissionHero extends StackPane {
     public void setMissions(List<Mission> missions) {
         this.slides = missions == null ? List.of() : List.copyOf(missions);
         this.index = 0;
-        if (slides.isEmpty()) showEmpty(); else renderCurrent();
+        if (slides.isEmpty()) showEmpty(); else renderCurrent(false);
     }
 
     private void step(int delta) {
         if (slides.isEmpty()) return;
         index = (index + delta + slides.size()) % slides.size();
-        renderCurrent();
+        renderCurrent(true);
     }
 
-    private void renderCurrent() {
+    private void renderCurrent(boolean animate) {
         Mission m = slides.get(index);
-        currentImage = ImageCatalog.forMissionHero(m.getPlanetName(), m.getMissionCode());
-        updateCrop();
+        currentImage = selectBalancedHeroImage(m);
+        layoutImage();
+        if (animate) {
+            FadeTransition ft = new FadeTransition(Duration.millis(280), background);
+            ft.setFromValue(0.35);
+            ft.setToValue(1.0);
+            ft.play();
+        }
         statusHost.getChildren().setAll(MissionStatusIndicator.of(m.getMissionStatus()));
         codeLabel.setText(m.getMissionCode());
         destLabel.setText("DESTINATION  " + (m.getPlanetName() != null ? m.getPlanetName().toUpperCase() : "DEEP SPACE"));
@@ -141,9 +148,21 @@ public class MissionHero extends StackPane {
         rebuildDots();
     }
 
+    /** Chooses wide-aspect astronomical photography so planets sit naturally in frame without zooming. */
+    private Image selectBalancedHeroImage(Mission m) {
+        String p = m.getPlanetName() == null ? "" : m.getPlanetName().toLowerCase();
+        if (p.contains("saturn") || p.contains("titan")) return ImageCatalog.load("saturn_backlit.jpg");
+        if (p.contains("moon")) return ImageCatalog.load("orion.jpg");
+        if (p.contains("earth")) return ImageCatalog.load("earth_orbit.jpg");
+        if (p.contains("jupiter") || p.contains("europa")) return ImageCatalog.load("juno_spacecraft.jpg");
+        if (p.contains("mars")) return ImageCatalog.load("mars.jpg");
+        if (p.contains("sun")) return ImageCatalog.load("sun.jpg");
+        return ImageCatalog.forPlanet(m.getPlanetName());
+    }
+
     private void showEmpty() {
-        currentImage = ImageCatalog.load("cassini_saturn.jpg");
-        updateCrop();
+        currentImage = ImageCatalog.load("saturn_backlit.jpg");
+        layoutImage();
         statusHost.getChildren().clear();
         codeLabel.setText("ORBIT");
         destLabel.setText("DEEP SPACE OPERATIONS");
@@ -163,12 +182,38 @@ public class MissionHero extends StackPane {
             dot.setPrefSize(i == index ? 20 : 6, 3);
             dot.setMaxSize(i == index ? 20 : 6, 3);
             dot.setStyle("-fx-background-color: " + (i == index ? "#C6A675" : "#444444") + "; -fx-cursor: hand;");
-            dot.setOnMouseClicked(e -> { index = target; renderCurrent(); });
+            dot.setOnMouseClicked(e -> { index = target; renderCurrent(true); });
             dotsBox.getChildren().add(dot);
         }
     }
 
-    private void updateCrop() {
-        ImageCatalog.applyCover(background, currentImage, getWidth(), getHeight());
+    /**
+     * Positions the image cleanly: square planet globes are contained comfortably in the center-right
+     * without excessive zoom, while wide astronomical scenes cover the full frame smoothly.
+     */
+    private void layoutImage() {
+        if (currentImage == null || getWidth() <= 0 || getHeight() <= 0) return;
+        double w = getWidth();
+        double h = getHeight();
+        double imgRatio = currentImage.getWidth() / currentImage.getHeight();
+        background.setImage(currentImage);
+        background.setViewport(null);
+
+        if (imgRatio < 1.18) {
+            // Square planetary globe (Mars, Sun, Moon, etc.): contain gracefully without zooming in!
+            background.setPreserveRatio(true);
+            double fitH = h * 0.88;
+            background.setFitHeight(fitH);
+            background.setFitWidth(0);
+            double renderedW = fitH * imgRatio;
+            background.relocate(Math.max(0, (w - renderedW) * 0.62), (h - fitH) * 0.25);
+        } else {
+            // Wide cinematic scene: cover full viewport cleanly
+            background.setPreserveRatio(false);
+            background.setFitWidth(w);
+            background.setFitHeight(h);
+            background.relocate(0, 0);
+            ImageCatalog.applyCover(background, currentImage, w, h);
+        }
     }
 }

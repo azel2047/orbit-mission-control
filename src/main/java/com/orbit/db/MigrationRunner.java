@@ -30,7 +30,8 @@ public class MigrationRunner {
     public static final List<String> SCRIPTS = List.of(
             "V1__initial_schema.sql",
             "V2__constraints_and_indexes.sql",
-            "V3__seed_data.sql");
+            "V3__seed_data.sql",
+            "V4__nasa_integration_tables.sql");
 
     private final Database database;
 

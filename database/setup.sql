@@ -24,6 +24,7 @@ SET ROLE orbit;
 \ir ../src/main/resources/db/migration/V1__initial_schema.sql
 \ir ../src/main/resources/db/migration/V2__constraints_and_indexes.sql
 \ir ../src/main/resources/db/migration/V3__seed_data.sql
+\ir ../src/main/resources/db/migration/V4__nasa_integration_tables.sql
 
 RESET ROLE;
 \echo 'ORBIT database ready: orbit_mission_control'

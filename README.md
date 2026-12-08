@@ -13,6 +13,7 @@ ORBIT simulates a professional deep-space mission operations center with a minim
 - **Spacecraft Fleet** — Vehicle catalog, technical specifications, operational status, crew capacity, and launch history.
 - **Planetary Exploration** — Celestial destination catalog with scientific reference data clearly distinguished from fictional ORBIT simulation records.
 - **Crew Assignment** — Transactional crew allocation enforcing availability, spacecraft capacity, duplicate prevention, and overlapping-schedule checks.
+- **Live Data Center (Real NASA & JPL APIs)** — Real-time Astronomy Picture of the Day (`science.nasa.gov/wp-json/wp/v2/apod-basic`), Near-Earth Asteroids (`NASA NeoWs`), geocentric planetary ephemerides (`NASA JPL Horizons`), small-body orbital database (`NASA JPL SBDB`), and confirmed exoplanets (`NASA Exoplanet Archive`), persisted in PostgreSQL via UPSERT with offline cache fallback and API health monitoring.
 - **Live Operations & Mission Logs** — Chronological operational timeline with `INFO`, `WARNING`, `CRITICAL`, and `SUCCESS` severity levels.
 - **Reports & CSV Export** — JavaFX analytical charts (mission status distribution, spacecraft utilization, astronaut participation) and CSV exports.
 - **User Management & RBAC** — BCrypt-authenticated accounts with `ADMIN`, `OPERATOR`, and `VIEWER` roles.
@@ -43,10 +44,9 @@ ORBIT simulates a professional deep-space mission operations center with a minim
 - Database design & constraints: [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md)
 - End-user guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
-The PostgreSQL database `orbit_mission_control` defines 7 primary tables:
-`users`, `astronauts`, `spacecrafts`, `planets`, `missions`, `mission_crews`, and `mission_logs`.
+The PostgreSQL database `orbit_mission_control` defines 7 primary application tables (`users`, `astronauts`, `spacecrafts`, `planets`, `missions`, `mission_crews`, `mission_logs`) plus 5 supporting tables for real NASA & JPL astronomical data (`nasa_apod_entries`, `nasa_asteroids`, `nasa_planetary_positions`, `nasa_exoplanets`, `nasa_sync_logs`).
 
-SQL migrations live in `src/main/resources/db/migration/` (`V1__initial_schema.sql`, `V2__constraints_and_indexes.sql`, `V3__seed_data.sql`) and are idempotent.
+SQL migrations live in `src/main/resources/db/migration/` (`V1` through `V4`) and are idempotent.
 
 ---
 
@@ -54,7 +54,7 @@ SQL migrations live in `src/main/resources/db/migration/` (`V1__initial_schema.s
 
 ### 1) Install & start PostgreSQL (13+)
 - **Ubuntu / Debian**: `sudo apt-get install postgresql postgresql-contrib && sudo service postgresql start`
-- **macOS (Homebrew)**: `brew install postgresql@16 && brew services start postgresql@16`
+- **macOS**: Install [Postgres.app](https://postgresapp.com/) or `brew install postgresql@16`
 - **Windows**: Install via the official PostgreSQL installer and ensure `psql` is on `PATH`.
 
 ### 2) Initialize the database
@@ -64,16 +64,16 @@ Run from the `ORBIT/` directory as a PostgreSQL superuser:
 psql -U postgres -f database/setup.sql
 ```
 
-This creates the `orbit` role, creates `orbit_mission_control`, applies the schema, constraints, indexes, and idempotent seed data.
+This creates the `orbit` role, creates `orbit_mission_control`, applies the schema, constraints, indexes, idempotent seed data, and NASA integration tables.
 
-### 3) Configure credentials
-Copy `.env.example` to `.env` and set your PostgreSQL password:
+### 3) Configure credentials & NASA API key
+Copy `.env.example` to `.env` and set your PostgreSQL password and optional `NASA_API_KEY` (`DEMO_KEY` works for light development; APOD, JPL Horizons, JPL SBDB, and Exoplanet Archive do not require an API key):
 
 ```bash
 cp .env.example .env
 ```
 
-Environment variables (`ORBIT_DB_URL`, `ORBIT_DB_USERNAME`, `ORBIT_DB_PASSWORD`, `ORBIT_TIME_FORMAT`) take precedence over `.env` and `config/application.properties`. Credentials are never hard-coded.
+Environment variables (`ORBIT_DB_URL`, `ORBIT_DB_USERNAME`, `ORBIT_DB_PASSWORD`, `NASA_API_KEY`, `ORBIT_TIME_FORMAT`) take precedence over `.env` and `config/application.properties`. Credentials and API keys are never hard-coded or logged.
 
 ---
 

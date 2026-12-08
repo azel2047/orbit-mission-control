@@ -54,17 +54,17 @@ public class SidebarNavigation extends VBox {
 
         getChildren().add(brand);
 
-        addItem("dashboard", "⊞", "Dashboard", onNavigate, false);
-        addItem("missions", "◈", "Missions", onNavigate, false);
-        addItem("fleet", "△", "Spacecraft", onNavigate, false);
-        addItem("astronauts", "◉", "Astronauts", onNavigate, false);
-        addItem("crew", "⊕", "Crew Roster", onNavigate, false);
-        addItem("explore", "◌", "Explore", onNavigate, false);
-        addItem("live", "⌁", "Live Data", onNavigate, false);
-        addItem("logs", "⚑", "Alerts & Logs", onNavigate, true);
-        addItem("reports", "▤", "Reports", onNavigate, false);
+        addItem("dashboard", "Dashboard", onNavigate, false);
+        addItem("missions", "Missions", onNavigate, false);
+        addItem("fleet", "Spacecraft", onNavigate, false);
+        addItem("astronauts", "Astronauts", onNavigate, false);
+        addItem("crew", "Crew Roster", onNavigate, false);
+        addItem("explore", "Explore 3D", onNavigate, false);
+        addItem("live", "NASA Live Data", onNavigate, false);
+        addItem("logs", "Alerts & Logs", onNavigate, true);
+        addItem("reports", "Reports", onNavigate, false);
         if (user.getRole() == Role.ADMIN) {
-            addItem("users", "⚙", "Users", onNavigate, false);
+            addItem("users", "Users", onNavigate, false);
         }
 
         Region spacer = new Region();
@@ -73,29 +73,29 @@ public class SidebarNavigation extends VBox {
         // Bottom Network & Ground Station status
         VBox footer = new VBox(8);
         footer.setPadding(new Insets(14, 8, 4, 8));
-        footer.setStyle("-fx-border-color: #142640 transparent transparent transparent; -fx-border-width: 1 0 0 0;");
+        footer.setStyle("-fx-border-color: #162030 transparent transparent transparent; -fx-border-width: 1 0 0 0;");
 
         HBox netRow = new HBox(8);
         netRow.setAlignment(Pos.CENTER_LEFT);
         Label netDot = new Label("●");
-        netDot.setStyle("-fx-text-fill: #2AD694; -fx-font-size: 9px;");
+        netDot.setStyle("-fx-text-fill: #22C55E; -fx-font-size: 8.5px;");
         FadeTransition pulse = new FadeTransition(Duration.millis(1300), netDot);
         pulse.setFromValue(1.0); pulse.setToValue(0.35);
         pulse.setAutoReverse(true); pulse.setCycleCount(Timeline.INDEFINITE);
         pulse.play();
 
         VBox netTxt = new VBox(1);
-        Label netTitle = new Label("Network");
-        netTitle.setStyle("-fx-text-fill: #EAF2FB; -fx-font-size: 11.5px; -fx-font-weight: 500;");
-        networkStatusLbl.setStyle("-fx-text-fill: #2AD694; -fx-font-size: 10.5px;");
+        Label netTitle = new Label("PostgreSQL + NASA");
+        netTitle.setStyle("-fx-text-fill: #EEF3F8; -fx-font-size: 11.5px; -fx-font-weight: 500;");
+        networkStatusLbl.setStyle("-fx-text-fill: #22C55E; -fx-font-size: 10px;");
         netTxt.getChildren().addAll(netTitle, networkStatusLbl);
         netRow.getChildren().addAll(netDot, netTxt);
 
         VBox stationBox = new VBox(2);
-        Label stTitle = new Label("Ground Station");
-        stTitle.setStyle("-fx-text-fill: #8FA8C6; -fx-font-size: 11px;");
-        Label stSub = new Label("Deep Space Network (DSN)\nNASA / JPL Live Uplink");
-        stSub.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 9.5px; -fx-text-fill: #577091;");
+        Label stTitle = new Label("Deep Space Network");
+        stTitle.setStyle("-fx-text-fill: #8B9BB4; -fx-font-size: 11px;");
+        Label stSub = new Label("ssd.jpl.nasa.gov · api.nasa.gov");
+        stSub.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 9px; -fx-text-fill: #52637A;");
         stationBox.getChildren().addAll(stTitle, stSub);
 
         footer.getChildren().addAll(netRow, stationBox);
@@ -103,15 +103,15 @@ public class SidebarNavigation extends VBox {
         setActive("dashboard");
     }
 
-    private void addItem(String key, String icon, String label, Consumer<String> onNavigate, boolean withAlertBadge) {
+    private void addItem(String key, String label, Consumer<String> onNavigate, boolean withAlertBadge) {
         HBox content = new HBox(10);
         content.setAlignment(Pos.CENTER_LEFT);
-        Label ico = new Label(icon);
-        ico.setStyle("-fx-font-size: 13px; -fx-text-fill: #6E98C8;");
-        ico.setMinWidth(18);
+        javafx.scene.layout.StackPane iconWrap = new javafx.scene.layout.StackPane(SvgIcons.icon(key, "#7B93B2"));
+        iconWrap.setPrefSize(18, 18);
+        iconWrap.setMinSize(18, 18);
         Label txt = new Label(label);
         txt.setStyle("-fx-text-fill: inherit;");
-        content.getChildren().addAll(ico, txt);
+        content.getChildren().addAll(iconWrap, txt);
 
         if (withAlertBadge) {
             Region sp = new Region();

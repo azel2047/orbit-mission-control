@@ -141,7 +141,14 @@ public class PlanetController {
             detailPane.getChildren().add(empty);
             return;
         }
-        ImageView img = ImageCatalog.coverView(ImageCatalog.forPlanet(p.getPlanetName()), 338, 195);
+        com.orbit.ui.component.Planet3DViewport planet3D = new com.orbit.ui.component.Planet3DViewport();
+        planet3D.setPrefSize(338, 220);
+        planet3D.setMinHeight(210);
+        planet3D.setMaxHeight(225);
+        planet3D.setShowOrbit(false);
+        planet3D.setPlanet(p.getPlanetName());
+        Label dragHint = new Label("3D INTERACTIVE · DRAG TO ROTATE · SCROLL TO ZOOM");
+        dragHint.setStyle("-fx-font-family: 'JetBrains Mono'; -fx-font-size: 9px; -fx-text-fill: #64748B;");
 
         HBox tags = new HBox(8);
         Label type = new Label(p.getPlanetType() != null ? p.getPlanetType().toUpperCase() : "DESTINATION");
@@ -168,7 +175,7 @@ public class PlanetController {
         desc.getStyleClass().add("text-secondary");
         desc.setWrapText(true);
 
-        detailPane.getChildren().addAll(img, tags, name, specs, atmLbl, desc);
+        detailPane.getChildren().addAll(planet3D, dragHint, tags, name, specs, atmLbl, desc);
 
         boolean canWrite = UserSession.current().map(UserSession::canWrite).orElse(false);
         if (canWrite) {

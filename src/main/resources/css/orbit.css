@@ -18,48 +18,48 @@
  * ===================================================================== */
 
 .root {
-    -fx-base: #0A1628;
-    -fx-background: #050C18;
-    -fx-control-inner-background: #0A1628;
+    -fx-base: #0C121D;
+    -fx-background: #070B12;
+    -fx-control-inner-background: #0C121D;
     -fx-font-family: "Inter", "SansSerif";
-    -fx-font-size: 13px;
-    -fx-text-fill: #EAF2FB;
-    -fx-focus-color: #2BC8FF;
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #EEF3F8;
+    -fx-focus-color: #38BDF8;
     -fx-faint-focus-color: transparent;
 }
 
 /* ---- Core Surfaces -------------------------------------------------- */
 .orbit-shell {
-    -fx-background-color: #050C18;
+    -fx-background-color: #070B12;
 }
 .orbit-surface, .orbit-card {
-    -fx-background-color: #0A1628;
-    -fx-border-color: #162B47;
+    -fx-background-color: #0C121D;
+    -fx-border-color: #192436;
     -fx-border-width: 1;
-    -fx-background-radius: 8;
-    -fx-border-radius: 8;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
 }
 .orbit-surface-alt {
-    -fx-background-color: #0E1D34;
-    -fx-border-color: #1C3557;
+    -fx-background-color: #101827;
+    -fx-border-color: #1E2C42;
     -fx-border-width: 1;
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
 }
 .orbit-glass-overlay {
-    -fx-background-color: rgba(7, 17, 32, 0.84);
-    -fx-border-color: rgba(43, 200, 255, 0.22);
+    -fx-background-color: rgba(8, 13, 22, 0.86);
+    -fx-border-color: rgba(148, 163, 184, 0.18);
     -fx-border-width: 1;
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
 }
 
 /* ---- Left Sidebar Navigation ---------------------------------------- */
 .sidebar {
-    -fx-background-color: #071120;
-    -fx-border-color: transparent #142640 transparent transparent;
+    -fx-background-color: #090E18;
+    -fx-border-color: transparent #162030 transparent transparent;
     -fx-border-width: 0 1 0 0;
-    -fx-padding: 18 12 16 12;
+    -fx-padding: 16 12 14 12;
 }
 .sidebar-brand-title {
     -fx-font-family: "Inter", "SansSerif";
